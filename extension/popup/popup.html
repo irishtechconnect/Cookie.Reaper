@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cookie Reaper</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="panel">
+    <header class="brand">
+      <span class="mark" aria-hidden="true">CR</span>
+      <div>
+        <h1>Cookie Reaper</h1>
+        <p class="subtitle">CONSENT WALLS ? REAP THEM ALL !</p>
+      </div>
+    </header>
+    <section class="switch-card" aria-labelledby="switchTitle">
+      <div class="switch-copy">
+        <h2 id="switchTitle">REAPER KILL SWITCH</h2>
+        <p id="switchDescription">KILL SWITCH RELEASED. Reap this tab.</p>
+      </div>
+      <button id="killSwitch" class="switch-button armed" type="button" aria-pressed="false">KILL: OFF</button>
+    </section>
+    <button id="reapButton" class="primary" type="button">REAP THE CONSENT WALL</button>
+    <button id="scanButton" class="secondary" type="button">Scan this page</button>
+    <section id="result" aria-live="polite" aria-atomic="true">
+      <p class="status">Ready. Reaper is armed. Scan or reap this tab.</p>
+    </section>
+    <footer><span>Build 0.3.2</span><span>Local · User initiated</span></footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

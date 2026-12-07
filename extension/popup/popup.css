@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#101311;color:#edf5ee}
+body{width:350px;margin:0}
+.panel{padding:18px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:17px}
+.mark{display:grid;place-items:center;width:44px;height:44px;border:1px solid #65d98a;border-radius:12px;color:#65d98a;font-weight:850;letter-spacing:-1px}
+h1{margin:0;font-size:19px}
+.subtitle{margin:4px 0 0;color:#9eada2;font-size:11px;letter-spacing:.15px}
+.switch-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;margin-bottom:12px;border:1px solid #354239;border-radius:11px;background:#171d19}
+.switch-copy{min-width:0}
+.switch-copy h2{margin:0;font-size:12px}
+.switch-copy p{margin:5px 0 0;color:#9eada2;font-size:11px;line-height:1.4}
+button{width:100%;padding:12px;border:0;border-radius:9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(1)}
+.switch-button{width:auto;min-width:82px;padding:10px 11px}
+.switch-button.stop{background:#f0b5b5;color:#351010}
+.switch-button.armed{background:#65d98a;color:#07120a}
+.primary{background:#65d98a;color:#07120a;margin-bottom:9px}
+.secondary{background:#29352d;color:#edf5ee;border:1px solid #3b4b40}
+button:hover:not(:disabled){filter:brightness(1.08)}
+#result{min-height:110px;margin-top:14px;padding:12px;border:1px solid #303b33;border-radius:10px;background:#171d19;font-size:11px;line-height:1.5;color:#bdc9bf}
+.status,.report-title{margin:0}
+.report-title{color:#65d98a;font-weight:800;font-size:12px;margin-bottom:6px}
+.report-list{padding-left:16px;margin:0}
+.report-list li{margin:3px 0;overflow-wrap:anywhere}
+.report-note{margin:8px 0 0;color:#9eada2}
+footer{display:flex;justify-content:space-between;gap:10px;margin-top:13px;color:#78857b;font-size:9px}
