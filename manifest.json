@@ -1,34 +1,33 @@
 {
   "manifest_version": 3,
   "name": "Cookie Reaper",
-  "version": "0.3.2",
-  "description": "Consent walls? Reap them ALL. User-triggered optional-consent rejection and local wall removal.",
-  "permissions": [
-    "activeTab",
-    "scripting",
-    "storage",
-    "webNavigation"
-  ],
-  "host_permissions": [
-    "http://*/*",
-    "https://*/*"
-  ],
+  "version": "0.4.0",
+  "description": "Consent walls ? Reap them ALL ! Rejects optional cookies, switches off pre-enabled tracking toggles, hides consent walls and blocks known trackers. Local-first, no telemetry.",
+  "icons": {
+    "16": "extension/assets/icons/icon-16.png",
+    "32": "extension/assets/icons/icon-32.png",
+    "48": "extension/assets/icons/icon-48.png",
+    "128": "extension/assets/icons/icon-128.png"
+  },
+  "permissions": ["activeTab", "scripting", "storage", "webNavigation", "declarativeNetRequest"],
+  "host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_title": "Cookie Reaper",
-    "default_popup": "extension/popup/popup.html"
-  },
-  "content_scripts": [
-    {
-      "matches": [
-        "http://*/*",
-        "https://*/*"
-      ],
-      "js": [
-        "extension/content/reaper-engine.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": true,
-      "match_about_blank": true
+    "default_popup": "extension/popup/popup.html",
+    "default_icon": {
+      "16": "extension/assets/icons/icon-16.png",
+      "32": "extension/assets/icons/icon-32.png"
     }
-  ]
+  },
+  "background": { "service_worker": "extension/background/service-worker.js" },
+  "declarative_net_request": {
+    "rule_resources": [{ "id": "trackers", "enabled": true, "path": "rules/trackers.json" }]
+  },
+  "content_scripts": [{
+    "matches": ["http://*/*", "https://*/*"],
+    "js": ["extension/content/cmp-rules.js", "extension/content/reaper-engine.js"],
+    "run_at": "document_start",
+    "all_frames": true,
+    "match_about_blank": true
+  }]
 }

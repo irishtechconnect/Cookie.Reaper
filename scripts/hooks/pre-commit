@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Blocks the accidents that bit this project. Enable once with:  npm run hooks   (or: git config core.hooksPath scripts/hooks)
+set -euo pipefail
+fail=0; warn() { echo "  [pre-commit] BLOCKED: $*" >&2; fail=1; }
+mapfile -t staged < <(git diff --cached --name-only --diff-filter=ACMR)
+for f in "${staged[@]}"; do
+  case "$f" in
+    .cookie-reaper-backup-*|*/.cookie-reaper-backup-*|Releases.Versions/*) warn "$f (backup / old-release folder)";;
+    *.mp4|*.mov|*.webm|*.zip|*.crx|*.xpi|*.pem|*.key|.env|.env.*) warn "$f (media / package / secret file type)";;
+    *"(copy "*|*" (1)."*|*" (2)."*|*" (3)."*) warn "$f (duplicate-looking filename)";;
+  esac
+  [[ -f "$f" ]] && s=$(wc -c <"$f") && (( s > 1048576 )) && warn "$f is $((s/1024)) KB (> 1 MB)"
+done
+# secret patterns in what is being committed
+if git diff --cached -U0 | grep -E '^\+' | grep -E 'ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----' >/dev/null; then
+  warn "something that looks like a token or private key is in the diff"
+fi
+(( fail )) && { echo "  Commit aborted. Fix the above (or 'git commit --no-verify' if you are certain)." >&2; exit 1; }
+if command -v node >/dev/null && [[ -f package.json ]]; then node scripts/validate.js >/dev/null || { echo "  [pre-commit] npm run validate failed" >&2; exit 1; }; fi

@@ -7,27 +7,65 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <main class="panel">
+  <main class="panel" id="panel" data-state="armed">
     <header class="brand">
-      <span class="mark" aria-hidden="true">CR</span>
-      <div>
+      <img class="logo" src="../assets/icons/icon-48.png" alt="" width="46" height="46">
+      <div class="brand-text">
         <h1>Cookie Reaper</h1>
-        <p class="subtitle">CONSENT WALLS ? REAP THEM ALL !</p>
+        <p class="tagline">CONSENT WALLS ? REAP THEM ALL !</p>
       </div>
+      <span class="version" id="version"></span>
     </header>
-    <section class="switch-card" aria-labelledby="switchTitle">
-      <div class="switch-copy">
-        <h2 id="switchTitle">REAPER KILL SWITCH</h2>
-        <p id="switchDescription">KILL SWITCH RELEASED. Reap this tab.</p>
+
+    <section class="hero" aria-live="polite">
+      <div class="pulse" aria-hidden="true"></div>
+      <div class="hero-text">
+        <span class="pill" id="statePill">ARMED</span>
+        <p class="host" id="host">&nbsp;</p>
+        <p class="hero-sub" id="heroSub">Auto-reaping consent walls on this site.</p>
       </div>
-      <button id="killSwitch" class="switch-button armed" type="button" aria-pressed="false">KILL: OFF</button>
     </section>
-    <button id="reapButton" class="primary" type="button">REAP THE CONSENT WALL</button>
-    <button id="scanButton" class="secondary" type="button">Scan this page</button>
-    <section id="result" aria-live="polite" aria-atomic="true">
-      <p class="status">Ready. Reaper is armed. Scan or reap this tab.</p>
+
+    <div class="actions">
+      <button id="reapButton" class="btn primary" type="button"><span class="btn-icon" aria-hidden="true">&#9760;</span> REAP THIS PAGE</button>
+      <button id="scanButton" class="btn ghost" type="button">Scan</button>
+    </div>
+
+    <section class="switches" aria-label="Reaper settings">
+      <label class="row" for="swEnabled">
+        <span class="row-copy"><b>Reaper armed</b><small>Master kill switch. Off = Reaper does nothing at all.</small></span>
+        <input id="swEnabled" class="sw" type="checkbox" role="switch">
+      </label>
+      <label class="row" for="swAuto">
+        <span class="row-copy"><b>Auto-reap on page load</b><small>Reject, switch off pre-enabled toggles, hide the wall.</small></span>
+        <input id="swAuto" class="sw" type="checkbox" role="switch">
+      </label>
+      <label class="row" for="swTrackers">
+        <span class="row-copy"><b>Block trackers &amp; telemetry</b><small>Known third-party analytics and ad-tech requests.</small></span>
+        <input id="swTrackers" class="sw" type="checkbox" role="switch">
+      </label>
+      <label class="row" for="swStrict">
+        <span class="row-copy"><b>Strict switch-off</b><small>Turn off every pre-enabled switch that isn't "essential".</small></span>
+        <input id="swStrict" class="sw" type="checkbox" role="switch">
+      </label>
+      <label class="row" for="swPause">
+        <span class="row-copy"><b>Pause on this site</b><small>Leave this site's consent banner alone.</small></span>
+        <input id="swPause" class="sw" type="checkbox" role="switch">
+      </label>
     </section>
-    <footer><span>Build 0.3.2</span><span>Local · User initiated</span></footer>
+
+    <section class="stats" aria-label="Lifetime totals">
+      <div><b id="stRejects">0</b><span>rejected</span></div>
+      <div><b id="stSwitches">0</b><span>switches off</span></div>
+      <div><b id="stWalls">0</b><span>walls hidden</span></div>
+    </section>
+
+    <details class="report" id="reportBox" open>
+      <summary>Last result</summary>
+      <div id="result" aria-live="polite"><p class="status">Ready. Press REAP, or just browse: auto mode handles new pages.</p></div>
+    </details>
+
+    <footer><span>Local only</span><span>No telemetry, ever</span></footer>
   </main>
   <script src="popup.js"></script>
 </body>

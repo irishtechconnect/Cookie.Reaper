@@ -1,0 +1,75 @@
+# Cookie Reaper starter blocklist: third-party analytics, ad-tech and telemetry.
+# One registrable domain per line (subdomains are included). '#' = comment.
+# Deliberately conservative: nothing that commonly breaks login, payments, maps or video.
+# NOT included on purpose: googletagmanager.com, gstatic.com, recaptcha, CMP domains
+# (privacy-mgmt.com, onetrust.com, cookielaw.org, cookiebot.com ...) which the Reaper needs to talk to.
+
+# Analytics / behaviour tracking
+google-analytics.com
+analytics.google.com
+stats.g.doubleclick.net
+hotjar.com
+hotjar.io
+fullstory.com
+mouseflow.com
+crazyegg.com
+clarity.ms
+mixpanel.com
+amplitude.com
+heapanalytics.com
+quantserve.com
+scorecardresearch.com
+chartbeat.com
+chartbeat.net
+parsely.com
+hs-analytics.net
+hsadspixel.net
+omtrdc.net
+2o7.net
+mc.yandex.ru
+bam.nr-data.net
+js-agent.newrelic.com
+sentry-cdn.com
+
+# Advertising / retargeting / data brokers
+doubleclick.net
+googlesyndication.com
+googleadservices.com
+adservice.google.com
+adnxs.com
+criteo.com
+criteo.net
+taboola.com
+outbrain.com
+pubmatic.com
+rubiconproject.com
+openx.net
+casalemedia.com
+adsrvr.org
+amazon-adsystem.com
+3lift.com
+smartadserver.com
+adform.net
+bidswitch.net
+demdex.net
+krxd.net
+bluekai.com
+rlcdn.com
+everesttech.net
+mathtag.com
+tapad.com
+agkn.com
+moatads.com
+yieldmo.com
+sharethrough.com
+teads.tv
+media.net
+ads.linkedin.com
+px.ads.linkedin.com
+snap.licdn.com
+ads-twitter.com
+analytics.twitter.com
+analytics.tiktok.com
+ct.pinterest.com
+tr.snapchat.com
+bat.bing.com

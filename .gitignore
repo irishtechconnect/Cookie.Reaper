@@ -1,0 +1,53 @@
+# ---- Cookie Reaper: things that must never reach GitHub ----
+
+# Installer-script leftovers and backups (the 9 folders that piled up in 0.2.x/0.3.x)
+.cookie-reaper-backup-*/
+*.bak
+*.orig
+*.rej
+cookie-reaper-*-update*.sh
+*(copy*)*
+*(1)*
+*(2)*
+*(3)*
+
+# Old release folders: history lives in git tags (git tag v0.3.2), not in copied folders
+Releases.Versions/
+
+# Build output and packages
+dist/
+web-ext-artifacts/
+*.zip
+*.crx
+*.xpi
+*.pem
+
+# Dependencies
+node_modules/
+
+# Big media: attach to GitHub Releases or drag into a README/issue instead of committing
+*.mp4
+*.mov
+*.webm
+*.mkv
+/Media/
+
+# Secrets (never commit these)
+.env
+.env.*
+*.key
+*.p12
+*.pfx
+id_rsa*
+*.token
+secrets.*
+
+# OS / editor / logs
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+*.log
+npm-debug.log*

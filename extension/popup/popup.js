@@ -1,224 +1,121 @@
 'use strict';
+const api = globalThis.browser ?? globalThis.chrome;
+const $ = s => document.querySelector(s);
+const ENGINE_FILES = ['extension/content/cmp-rules.js', 'extension/content/reaper-engine.js'];
+const DEFAULTS = { enabled: true, auto: true, strict: true, blockTrackers: true, pausedHosts: [] };
 
-const $ = (selector) => document.querySelector(selector);
-const killButton = $('#killSwitch');
-const switchDescription = $('#switchDescription');
-const reapButton = $('#reapButton');
-const scanButton = $('#scanButton');
-const resultBox = $('#result');
+let settings = { ...DEFAULTS };
+let host = '';
+let canInspect = false;
 
-const STATE_VERSION = 5;
-let automationStopped = false;
-let storageReady = false;
+// ---------- rendering ----------
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function message(text) { $('#result').replaceChildren(el('p', 'status', text)); }
+function report(title, lines, note) {
+  const box = $('#result'); box.replaceChildren(el('p', 'report-title', title));
+  const ul = el('ul', 'report-list'); lines.forEach(l => ul.append(el('li', '', l))); box.append(ul);
+  if (note) box.append(el('p', 'report-note', note));
+  $('#reportBox').open = true;
+}
+function paint() {
+  const paused = host && settings.pausedHosts.includes(host);
+  const state = !settings.enabled ? 'off' : paused ? 'paused' : 'armed';
+  $('#panel').dataset.state = state;
+  $('#statePill').textContent = { off: 'DISARMED', paused: 'PAUSED HERE', armed: 'ARMED' }[state];
+  $('#heroSub').textContent = {
+    off: 'Kill switch is on. Nothing will be touched.',
+    paused: 'Auto-reap skips this site. REAP still works if you press it.',
+    armed: settings.auto ? 'Auto-reaping consent walls on this site.' : 'Auto mode is off. Press REAP to clear this page.'
+  }[state];
+  $('#host').textContent = canInspect ? host : 'This page cannot be inspected';
+  $('#swEnabled').checked = settings.enabled;
+  $('#swAuto').checked = settings.auto;
+  $('#swTrackers').checked = settings.blockTrackers;
+  $('#swStrict').checked = settings.strict;
+  $('#swPause').checked = !!paused;
+  $('#swPause').disabled = !canInspect;
+  $('#reapButton').disabled = !settings.enabled || !canInspect;
+  $('#scanButton').disabled = !canInspect;
+}
+function paintStats(stats = {}) {
+  $('#stRejects').textContent = stats.rejects || 0;
+  $('#stSwitches').textContent = stats.switches || 0;
+  $('#stWalls').textContent = stats.walls || 0;
+}
 
-function message(text) {
-  resultBox.replaceChildren();
-  const p = document.createElement('p');
-  p.className = 'status';
-  p.textContent = text;
-  resultBox.append(p);
+// ---------- settings ----------
+async function save(patch) { settings = { ...settings, ...patch }; await api.storage.local.set(patch); paint(); }
+async function setTrackers(on) {
+  await save({ blockTrackers: on });
+  try { await api.declarativeNetRequest.updateEnabledRulesets(on ? { enableRulesetIds: ['trackers'] } : { disableRulesetIds: ['trackers'] }); }
+  catch (e) { message('Could not change tracker blocking: ' + (e?.message || e)); }
 }
-function report(title, lines, note = '') {
-  resultBox.replaceChildren();
-  const h = document.createElement('p');
-  h.className = 'report-title';
-  h.textContent = title;
-  const ul = document.createElement('ul');
-  ul.className = 'report-list';
-  for (const line of lines) {
-    const li = document.createElement('li');
-    li.textContent = line;
-    ul.append(li);
-  }
-  resultBox.append(h, ul);
-  if (note) {
-    const p = document.createElement('p');
-    p.className = 'report-note';
-    p.textContent = note;
-    resultBox.append(p);
-  }
-}
-function storageGet(keys) {
-  return new Promise((resolve) => {
-    try {
-      if (!chrome?.storage?.local) return resolve({ok:false, data:{}});
-      chrome.storage.local.get(keys, (data) => {
-        const error = chrome.runtime.lastError;
-        resolve(error ? {ok:false, data:{}, error:error.message} : {ok:true, data:data || {}});
-      });
-    } catch (error) {
-      resolve({ok:false, data:{}, error:error.message});
-    }
-  });
-}
-function storageSet(values) {
-  return new Promise((resolve) => {
-    try {
-      if (!chrome?.storage?.local) return resolve(false);
-      chrome.storage.local.set(values, () => resolve(!chrome.runtime.lastError));
-    } catch (_) {
-      resolve(false);
-    }
-  });
-}
-async function loadSwitch() {
-  const saved = await storageGet(['crSwitchSchema','automationStopped']);
-  if (saved.ok) {
-    storageReady = true;
-    // Reset the legacy 0.2.x switch once. Build 0.3.2 starts armed (KILL: OFF).
-    if (saved.data.crSwitchSchema !== STATE_VERSION) {
-      automationStopped = false;
-      await storageSet({crSwitchSchema:STATE_VERSION, automationStopped:false});
-    } else {
-      automationStopped = saved.data.automationStopped === true;
-    }
-  } else {
-    // A storage failure must never silently engage the kill switch.
-    automationStopped = false;
-  }
-  paintSwitch();
-}
-function paintSwitch() {
-  killButton.textContent = automationStopped ? 'KILL: ON' : 'KILL: OFF';
-  killButton.setAttribute('aria-pressed', String(automationStopped));
-  killButton.classList.toggle('stop', automationStopped);
-  killButton.classList.toggle('armed', !automationStopped);
-  switchDescription.textContent = automationStopped
-    ? 'KILL SWITCH ENGAGED. Consent actions are halted.'
-    : 'KILL SWITCH RELEASED. Reap this tab.';
-  reapButton.disabled = automationStopped;
-  reapButton.textContent = automationStopped ? 'REAPER LOCKED' : 'REAP THE CONSENT WALL';
-}
-killButton.addEventListener('click', async () => {
-  automationStopped = !automationStopped;
-  paintSwitch();
-  let saved = false;
-  if (storageReady) saved = await storageSet({automationStopped});
-  if (!saved) {
-    try { localStorage.setItem('cr-kill-switch', automationStopped ? 'on' : 'off'); } catch (_) {}
-  }
-  message(automationStopped
-    ? 'KILL SWITCH ENGAGED. New consent actions are halted.'
-    : 'KILL SWITCH RELEASED. Reaper is armed.');
+$('#swEnabled').addEventListener('change', e => save({ enabled: e.target.checked }));
+$('#swAuto').addEventListener('change', e => save({ auto: e.target.checked }));
+$('#swStrict').addEventListener('change', e => save({ strict: e.target.checked }));
+$('#swTrackers').addEventListener('change', e => setTrackers(e.target.checked));
+$('#swPause').addEventListener('change', e => {
+  const set = new Set(settings.pausedHosts); e.target.checked ? set.add(host) : set.delete(host);
+  save({ pausedHosts: [...set] });
 });
 
-function getTab() {
-  return new Promise((resolve, reject) => {
-    chrome.tabs.query({active:true,currentWindow:true}, (tabs) => {
-      const error = chrome.runtime.lastError;
-      if (error) return reject(new Error(error.message));
-      if (!tabs?.[0]?.id) return reject(new Error('No active browser tab.'));
-      resolve(tabs[0]);
-    });
-  });
-}
-function injectEngine(tabId) {
-  return new Promise((resolve) => {
-    try {
-      chrome.scripting.executeScript({
-        target:{tabId,allFrames:true},
-        files:['extension/content/reaper-engine.js']
-      }, (results) => {
-        const error = chrome.runtime.lastError;
-        // The manifest content script is also installed in matching frames.
-        // A restricted frame must not prevent messages to the remaining frames.
-        resolve({results:results || [], warning:error?.message || ''});
-      });
-    } catch (error) {
-      resolve({results:[], warning:error?.message || 'Frame injection unavailable'});
-    }
-  });
-}
-function getFrames(tabId, tabUrl='') {
-  return new Promise((resolve) => {
-    chrome.webNavigation.getAllFrames({tabId}, (frames) => {
-      const error = chrome.runtime.lastError;
-      // Preserve top-frame scanning if frame enumeration is restricted.
-      resolve(error ? [{frameId:0,url:tabUrl,frameError:error.message}] : (frames || [{frameId:0,url:tabUrl}]));
-    });
-  });
-}
-function messageFrame(tabId, frame, action) {
-  return new Promise((resolve) => {
-    chrome.tabs.sendMessage(tabId, {type:'COOKIE_REAPER_FRAME_ACTION',action}, {frameId:frame.frameId}, (response) => {
-      const error = chrome.runtime.lastError;
-      const frameMeta={frameId:frame.frameId,frameUrl:frame.url||'',frameHost:frame.url?new URL(frame.url).hostname:'top frame'};
-      resolve(error ? {ok:false,...frameMeta,error:error.message} : {...frameMeta,...(response || {ok:false,error:'No frame response'})});
-    });
-  });
-}
+// ---------- tab + frames ----------
+async function getTab() { const [t] = await api.tabs.query({ active: true, currentWindow: true }); return t; }
 async function runAcrossFrames(action) {
   const tab = await getTab();
-  if (!/^https?:/.test(tab.url || '')) throw new Error('This browser page cannot be inspected. Open a normal website tab.');
-  const injection = await injectEngine(tab.id);
-  const frames = await getFrames(tab.id,tab.url);
-  const responses = await Promise.all(frames.map(frame => messageFrame(tab.id,frame,action)));
-  return {tab,frames,responses,injection};
+  if (!/^https?:/.test(tab?.url || '')) throw new Error('Open a normal website tab first.');
+  let warning = '';
+  try { await api.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ENGINE_FILES }); }
+  catch (e) { warning = e?.message || 'Some frames could not be injected.'; }
+  let frames;
+  try { frames = await api.webNavigation.getAllFrames({ tabId: tab.id }); } catch (_) { frames = null; }
+  if (!frames?.length) frames = [{ frameId: 0, url: tab.url }];
+  const responses = await Promise.all(frames.map(async f => {
+    let h = 'frame ' + f.frameId; try { h = new URL(f.url).hostname || 'about:blank'; } catch (_) { /* keep */ }
+    try { return { frameId: f.frameId, frameHost: h, ...(await api.tabs.sendMessage(tab.id, { type: 'COOKIE_REAPER_FRAME_ACTION', action }, { frameId: f.frameId })) }; }
+    catch (e) { return { ok: false, frameId: f.frameId, frameHost: h, error: e?.message || 'unreachable' }; }
+  }));
+  return { responses, warning };
 }
-function summarize(responses, action, injection = {}) {
-  const reached = responses.filter(r => r.ok);
-  const consentFrames = reached.filter(r => r.consentFound);
-  const explicit = reached.filter(r => r.rejectClicked);
-  const toggles = reached.reduce((sum,r)=>sum+(r.togglesChanged||0),0);
-  const saves = reached.filter(r=>r.saveClicked);
-  const wallZapped = reached.reduce((sum,r)=>sum+((r.wallNodesRemoved||0)+(r.wallNodesHidden||0)),0);
-  const wallsRemaining = reached.filter(r=>r.wallStillDetected===true).length;
-  const errors = responses.filter(r=>!r.ok);
-  const labels = [...new Set(consentFrames.map(r=>`${r.cmp} · ${r.frameHost||'frame'}`))];
-  const frameEvidence = reached.map(r => {
-    const host = r.frameHost || (r.frameUrl ? new URL(r.frameUrl).hostname : `frame ${r.frameId}`);
-    const state = r.consentFound ? `CONSENT FOUND: ${r.cmp}` : 'no consent text';
-    const target = r.rejectTargetFound ? ` · reject target: ${r.rejectLabel||'identified'}` : '';
-    return `${host}: ${state}${target}`;
-  });
-  const lines = [
-    `Frames reached: ${reached.length}/${responses.length}`,
-    `Consent interface detected: ${consentFrames.length}`,
-    `CMP: ${labels.length ? labels.join('; ') : 'Not identified'}`,
-    `Explicit rejection clicked: ${explicit.length ? 'yes' : 'no'}`,
-    `Optional switches turned OFF: ${toggles}`,
-    `Save/confirm clicked: ${saves.length ? 'yes' : 'no'}`,
-    `Consent wall nodes removed/hidden: ${wallZapped}`,
-    `Consent frames still reporting wall elements: ${wallsRemaining}`
-  ];
-  if (errors.length) lines.push(`Frames unavailable: ${errors.length}`);
-  if (injection?.warning) lines.push(`Frame injection warning: ${injection.warning.slice(0,160)}`);
-  lines.push(...frameEvidence.slice(0,5));
-  if (frameEvidence.length>5) lines.push(`Additional frame results: ${frameEvidence.length-5}`);
-  if (explicit.length) {
-    const clicked=explicit.map(r=>`${r.rejectLabel||'rejection control'} (${r.frameHost||'frame'})`);
-    lines.push(`Clicked rejection control: ${clicked.join('; ')}`);
-    const stillVisible=explicit.filter(r=>r.wallRemains===true).length;
-    lines.push(`Consent wall still visible after click: ${stillVisible}`);
+function summarize(responses, action, warning) {
+  const ok = responses.filter(r => r.ok), found = ok.filter(r => r.consentFound);
+  const sum = k => ok.reduce((n, r) => n + (r[k] || 0), 0);
+  const clicked = ok.filter(r => r.rejectClicked);
+  const cmps = [...new Set(found.map(r => `${r.cmp} (${r.frameHost})`))];
+  const lines = [`Frames reached: ${ok.length}/${responses.length}`, `Consent UI: ${found.length ? cmps.join('; ') : 'none detected'}`];
+  if (action === 'scan') {
+    const pre = sum('preEnabledSwitches');
+    if (found.length) lines.push(`Reject control: ${found.some(r => r.rejectTargetFound) ? found.find(r => r.rejectTargetFound).rejectLabel : 'not found'}`, `Pre-enabled switches: ${pre}`);
+    if (found.some(r => r.ruleVerified === false)) lines.push('CMP rule is unverified; please report if it fails.');
+    return { title: found.length ? 'Consent interface found' : 'Nothing to reap', lines, note: warning ? 'Note: ' + warning.slice(0, 140) : '' };
   }
-  if (action==='reap' && reached.some(r=>r.cmp==='Sourcepoint') && !explicit.length)
-    lines.push('Sourcepoint frame reached, but its explicit necessary-only action was not clicked.');
-  const attempted = explicit.length > 0 || toggles > 0 || wallZapped > 0;
-  const note = action === 'scan'
-    ? (consentFrames.length ? consentFrames.map(r=>r.summary).filter(Boolean).join(' | ') : 'No visible consent interface was detected in the frames reached.')
-    : attempted
-      ? 'Reap sequence completed locally. Wall removal affects this page view; a consent click/control change is not proof of server-side consent storage.'
-      : 'No safe rejection target was found. The report names the frames and CMPs reached; unsupported controls remain untouched.';
-  return {title:action==='scan'?(consentFrames.length?'Consent interface found':'Scan complete'):(wallZapped?'Consent wall ZAPPED':attempted?'Reaper action executed':'No clear rejection target'),lines,note};
+  lines.push(`Rejected: ${clicked.length ? clicked.map(r => `"${r.rejectLabel}"`).join(', ') : 'no explicit reject button'}`,
+    `Switches turned off: ${sum('togglesChanged')}`, `Preferences saved: ${ok.some(r => r.saveClicked) ? 'yes' : 'no'}`,
+    `Wall elements hidden: ${sum('wallNodesHidden')}`);
+  const left = ok.filter(r => r.wallStillDetected).length;
+  if (left) lines.push(`Frames still showing a wall: ${left}`);
+  if (responses.length > ok.length) lines.push(`Unreachable frames: ${responses.length - ok.length}`);
+  const acted = ok.some(r => r.acted);
+  return {
+    title: !found.length ? 'Nothing to reap' : acted ? (left ? 'Partly reaped' : 'REAPED') : 'No safe action found', lines,
+    note: found.length ? 'A click is not proof the site stored your choice server-side. Reload to confirm.' : (warning ? 'Note: ' + warning.slice(0, 140) : '')
+  };
 }
 async function perform(action) {
-  if (automationStopped && action === 'reap') {
-    message('KILL SWITCH ON. Release the blade before reaping.');
-    return;
-  }
-  const button = action === 'scan' ? scanButton : reapButton;
-  button.disabled = true;
-  message(action === 'scan' ? 'Scanning this tab and its consent frames…' : 'Reaping optional consent across accessible frames…');
-  try {
-    const run = await runAcrossFrames(action);
-    const out = summarize(run.responses,action,run.injection);
-    report(out.title,out.lines,out.note);
-  } catch (error) {
-    message(error?.message || 'Cookie Reaper could not inspect this tab.');
-  } finally {
-    button.disabled = action === 'reap' ? automationStopped : false;
-  }
+  const btn = action === 'scan' ? $('#scanButton') : $('#reapButton');
+  btn.disabled = true; message(action === 'scan' ? 'Scanning this tab and its frames…' : 'Reaping…');
+  try { const { responses, warning } = await runAcrossFrames(action); const o = summarize(responses, action, warning); report(o.title, o.lines, o.note); }
+  catch (e) { message(e?.message || 'Cookie Reaper could not inspect this tab.'); }
+  finally { paint(); }
 }
-scanButton.addEventListener('click',()=>perform('scan'));
-reapButton.addEventListener('click',()=>perform('reap'));
-loadSwitch();
+$('#scanButton').addEventListener('click', () => perform('scan'));
+$('#reapButton').addEventListener('click', () => perform('reap'));
+
+// ---------- init ----------
+(async function init() {
+  $('#version').textContent = 'v' + api.runtime.getManifest().version;
+  try { settings = { ...DEFAULTS, ...(await api.storage.local.get(DEFAULTS)) }; paintStats((await api.storage.local.get('stats')).stats); } catch (_) { /* defaults */ }
+  try { const t = await getTab(); canInspect = /^https?:/.test(t?.url || ''); host = canInspect ? new URL(t.url).hostname : ''; } catch (_) { /* leave blank */ }
+  paint();
+  api.storage.onChanged.addListener(c => { if (c.stats) paintStats(c.stats.newValue); });
+})();

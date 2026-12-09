@@ -1,0 +1,161 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "requestDomains": [
+        "2o7.net",
+        "3lift.com",
+        "adform.net",
+        "adnxs.com",
+        "ads-twitter.com",
+        "ads.linkedin.com",
+        "adservice.google.com",
+        "adsrvr.org",
+        "agkn.com",
+        "amazon-adsystem.com",
+        "amplitude.com",
+        "analytics.google.com",
+        "analytics.tiktok.com",
+        "analytics.twitter.com",
+        "bam.nr-data.net",
+        "bat.bing.com",
+        "bidswitch.net",
+        "bluekai.com",
+        "casalemedia.com",
+        "chartbeat.com",
+        "chartbeat.net",
+        "clarity.ms",
+        "crazyegg.com",
+        "criteo.com",
+        "criteo.net",
+        "ct.pinterest.com",
+        "demdex.net",
+        "doubleclick.net",
+        "everesttech.net",
+        "fullstory.com",
+        "google-analytics.com",
+        "googleadservices.com",
+        "googlesyndication.com",
+        "heapanalytics.com",
+        "hotjar.com",
+        "hotjar.io",
+        "hs-analytics.net",
+        "hsadspixel.net",
+        "js-agent.newrelic.com",
+        "krxd.net",
+        "mathtag.com",
+        "mc.yandex.ru",
+        "media.net",
+        "mixpanel.com",
+        "moatads.com",
+        "mouseflow.com",
+        "omtrdc.net",
+        "openx.net",
+        "outbrain.com",
+        "parsely.com",
+        "pubmatic.com",
+        "px.ads.linkedin.com",
+        "quantserve.com",
+        "rlcdn.com",
+        "rubiconproject.com",
+        "scorecardresearch.com",
+        "sentry-cdn.com",
+        "sharethrough.com",
+        "smartadserver.com",
+        "snap.licdn.com",
+        "stats.g.doubleclick.net",
+        "taboola.com",
+        "tapad.com",
+        "teads.tv",
+        "tr.snapchat.com",
+        "yieldmo.com"
+      ],
+      "domainType": "thirdParty",
+      "resourceTypes": [
+        "script",
+        "xmlhttprequest",
+        "image",
+        "ping",
+        "sub_frame",
+        "media",
+        "font",
+        "stylesheet",
+        "websocket",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "||connect.facebook.net^*/fbevents.js",
+      "domainType": "thirdParty",
+      "resourceTypes": [
+        "script",
+        "xmlhttprequest",
+        "image",
+        "ping",
+        "sub_frame",
+        "media",
+        "font",
+        "stylesheet",
+        "websocket",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "||facebook.com/tr/",
+      "domainType": "thirdParty",
+      "resourceTypes": [
+        "script",
+        "xmlhttprequest",
+        "image",
+        "ping",
+        "sub_frame",
+        "media",
+        "font",
+        "stylesheet",
+        "websocket",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "||facebook.com/tr?",
+      "domainType": "thirdParty",
+      "resourceTypes": [
+        "script",
+        "xmlhttprequest",
+        "image",
+        "ping",
+        "sub_frame",
+        "media",
+        "font",
+        "stylesheet",
+        "websocket",
+        "other"
+      ]
+    }
+  }
+]

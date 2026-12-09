@@ -1,0 +1,5 @@
+# Path-level blocks for hosts that ALSO serve functional code (so the whole domain is not blocked).
+# DNR urlFilter syntax. One per line.
+||connect.facebook.net^*/fbevents.js
+||facebook.com/tr/
+||facebook.com/tr?
