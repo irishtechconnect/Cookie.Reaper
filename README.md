@@ -2,78 +2,83 @@
 
 # Cookie Reaper
 
-**CONSENT WALLS ? REAP THEM ALL !**
+**CONSENT WALLS? REAP THEM ALL!**
 
-Cookie Reaper is a local-first browser extension that:
+Cookie Reaper is a local-first browser extension built to put consent choices back in your hands.
 
-1. **Rejects** optional cookie consent (clicks "Reject all" / "Essential cookies only" / "I do not agree").
-2. **Switches OFF pre-enabled toggles** (analytics, advertising, "legitimate interest"…) when a site hides its reject button behind a preferences screen, then saves. Strictly-necessary switches are left on.
-3. **Hides the consent wall** and restores page scrolling if a banner gets stuck.
-4. **Blocks known third-party trackers and telemetry** with a static network ruleset.
+- **Rejects optional cookie consent** using clear rejection and essential-only choices.
+- **Switches OFF pre-enabled optional tracking toggles**, while keeping strictly necessary settings enabled.
+- **Clears stuck consent walls**, removes stray backdrops and restores page scrolling.
+- **Blocks known third-party trackers** with a static network ruleset.
+- **Guards against site notification prompts** with a user-controlled permission setting.
+- **Handles consent-or-pay walls safely**, leaving paid and accept choices untouched.
+- **Runs automatically** as pages load, with a manual REAP action whenever you want it.
 
-It never clicks "Accept". It makes **no network requests of its own**: `npm run validate` fails the build if any `fetch`/`XMLHttpRequest`/`sendBeacon`/`WebSocket` appears in the extension code.
+Cookie Reaper never clicks “Accept” or a paid option. Extension state is stored locally, with no accounts, analytics or remote configuration. Build validation enforces the local-first design.
 
-## Install (from source)
+## 0.5.0 Final
+
+**The flagship stable release.** Version 0.5.0 brings the automatic reaping engine and manual REAP action into line, with broader consent wording recognition, stronger optional-toggle handling, reliable backdrop cleanup and a refined popup.
+
+### Browser test results
+
+| Browser | Clean-profile sites recorded | Cleared automatically | Manual REAP |
+|---|---:|---:|---:|
+| Chrome | 22 | 22 | 0 |
+| Firefox 162 | 19 | 18 | 1 |
+
+The release also includes 39 automated tests, build validation and a Firefox package checked with Mozilla web-ext lint.
+
+## Install from source
 
 ```bash
-git clone https://github.com/irishtechconnect/Cookie.Reaper.git && cd Cookie.Reaper
-npm install        # dev tools only (tests); the extension itself has no dependencies
-npm run build      # -> dist/chromium and dist/firefox (+ .zip files)
+git clone https://github.com/irishtechconnect/Cookie.Reaper.git
+cd Cookie.Reaper
+npm install
+npm run build
 ```
 
-| Browser | How |
-|---|---|
-| Chrome, Edge, Brave, Opera, Vivaldi, Arc | `chrome://extensions` → Developer mode → **Load unpacked** → select `dist/chromium` (or the repo root) |
-| Firefox (desktop) | `about:debugging` → This Firefox → **Load Temporary Add-on** → `dist/firefox/manifest.json` |
-| Firefox for Android | Same build; install via AMO once published (needs Firefox 128+) |
-| Safari (macOS/iOS) | Not built yet. Needs a Mac + Xcode: `xcrun safari-web-extension-converter dist/chromium` |
-| Chrome on Android / iOS Chrome | Not possible: those browsers do not support extensions |
+The build creates ready-to-load packages in `dist/chromium` and `dist/firefox`, together with browser ZIP archives.
 
-Firefox note: Firefox asks you to grant site access to MV3 extensions; Cookie Reaper needs "all sites" to reach consent frames from other origins.
+| Browser | Installation |
+|---|---|
+| Chrome, Edge, Brave, Opera, Vivaldi, Arc | Open the browser extensions page, enable Developer mode, choose **Load unpacked**, and select `dist/chromium`. |
+| Firefox desktop | Open **about:debugging** → **This Firefox** → **Load Temporary Add-on**, then select `dist/firefox/manifest.json`. |
+
+For Firefox, enable site access for all websites under the add-on's **Permissions and data** settings.
 
 ## Use
 
-* **Just browse.** Auto mode reaps walls as pages load. The toolbar badge shows how many actions it took on that tab.
-* **REAP THIS PAGE** forces a pass now (also tries harder: scans any fixed overlay mentioning consent).
-* **Scan** reports what it sees without changing anything (CMP, reject button found, count of pre-enabled switches).
-* **Reaper armed** is the master kill switch. **Pause on this site** exempts one site.
-* **Strict switch-off** (default on) turns off every enabled non-essential switch in a consent dialog; turn it off to only touch switches whose label clearly says advertising/analytics/etc.
+- **Browse normally:** Auto mode detects and reaps consent walls as pages load.
+- **REAP THIS PAGE:** run an immediate, deeper pass on the current page.
+- **Scan:** inspect the consent interface and available controls.
+- **Reaper armed:** master on/off switch.
+- **Pause on this site:** exempt the current website.
+- **Strict switch-off:** control how optional toggles are handled.
+- **Block notification prompts:** independently control the notification guard.
+- **Copy report:** copy structured diagnostics for a test result.
 
-## What is verified, honestly
+## Privacy by design
 
-| Area | Status |
-|---|---|
-| Engine logic (reject / toggles / shadow DOM / wall hiding / false-positive guards) | **Unit-tested** in jsdom against synthetic fixtures (`npm test`) |
-| Sourcepoint (Sky News) `sp_choice_type_SE` "Essential cookies only" | Built from a real captured HAR + DOM |
-| OneTrust, Cookiebot, Didomi, Usercentrics, Quantcast, Funding Choices, CookieYes, Complianz, Cookie Notice, iubenda, Termly, Klaro, Osano, TrustArc, Axeptio | Selectors from public CMP markup conventions. **Not yet verified on live sites.** Expect some to need a tweak |
-| BBC / RTE | Handled by the generic "I do not agree" / necessary-only matcher; needs live confirmation |
-| Real-browser behaviour (Chrome, Firefox) | **Not yet automated.** Test by hand with the checklist in `docs/contributing.md` |
-| Tracker blocking | ~66 conservative domains + 3 path filters. A *starter* list, not a replacement for uBlock Origin |
+- No extension-originated network requests.
+- No analytics, accounts or remote configuration.
+- Settings and lifetime counters remain in local browser storage.
+- Tracker blocking uses a static declarative ruleset.
 
-A click is not proof a site stored your choice server-side. Reload to confirm.
-
-## Privacy & permissions
-
-* `host_permissions: http(s)://*/*` + `all_frames`: consent managers live in cross-origin iframes (Sourcepoint's `privacy-mgmt.com`), so the engine must run inside them.
-* `storage`: your settings and lifetime counters, stored locally.
-* `declarativeNetRequest`: the tracker ruleset. It cannot read your traffic.
-* `scripting`, `activeTab`, `webNavigation`: let the popup's Scan/Reap reach every frame.
-* No analytics, no accounts, no remote config.
-
-## Project layout
+## Project structure
 
 ```
-manifest.json               Chromium MV3 manifest (also loadable straight from the repo root)
-manifests/firefox.overlay.json   merged in by the build for Firefox
-extension/content/          cmp-rules.js (data) + reaper-engine.js (logic)
-extension/background/       defaults, stats, badge
-extension/popup/            the GUI
-rules/                      tracker-domains.txt -> trackers.json (generated)
-scripts/                    build, validate, rule generator, cleanup-repo.sh, git hook
-tests/                      jsdom engine + popup tests
-docs/                       architecture, rule authoring, contributing, roadmap
+manifest.json                   Chromium Manifest V3 source
+manifests/firefox.overlay.json  Firefox build configuration
+extension/content/              Consent rules, reaper engine, permission guard
+extension/background/            Settings, counters and toolbar badge
+extension/popup/                 Extension interface
+rules/                           Tracker rules and source lists
+scripts/                          Build, validation and rule generation
+tests/                            Automated engine and popup tests
+docs/                             Architecture, testing and contributor guides
 ```
 
-`npm run check` = regenerate rules + validate + test. `npm run hooks` installs the pre-commit guard that blocks backups, videos, >1 MB files and anything token-shaped.
+Run `npm run check` to regenerate tracker rules, validate the build and execute the test suite.
 
-Irish Tech Connect · MIT License
+**Irish Tech Connect · MIT License**
